@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frostember Duel — an original card game</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+  body{background:radial-gradient(1200px 700px at 20% 0%,#3a1c2e 0%,transparent 55%),radial-gradient(1200px 700px at 85% 100%,#0d2b3e 0%,transparent 55%),linear-gradient(160deg,#14101f,#0b1220 60%,#0a0f1a);color:#eef2ff;min-height:100vh;overflow:hidden}
+  #app{max-width:1180px;margin:0 auto;padding:14px 20px;height:100vh;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center}
+  .logo{font-size:22px;font-weight:800;letter-spacing:2px}
+  .logo .f{color:#7dd7f5}.logo .e{color:#ffb066}
+  #round{font-size:13px;color:#9fb3d9;letter-spacing:1px}
+  .fighter{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:10px 16px;backdrop-filter:blur(6px)}
+  .avatar{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
+  .foe .avatar{background:radial-gradient(circle at 35% 30%,#ffd9a8,#e2692e);box-shadow:0 0 22px rgba(255,140,60,.55)}
+  .you .avatar{background:radial-gradient(circle at 35% 30%,#c9f2ff,#2e7fe2);box-shadow:0 0 22px rgba(90,190,255,.55)}
+  .who{font-weight:700;font-size:17px}
+  .sub{font-size:12px;color:#9fb3d9}
+  .bars{flex:1}
+  .hpbar{height:16px;background:rgba(0,0,0,.45);border-radius:9px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.14)}
+  .hpfill{height:100%;border-radius:9px;transition:width .55s ease}
+  .foe .hpfill{background:linear-gradient(90deg,#ff7a3c,#ffb066)}
+  .you .hpfill{background:linear-gradient(90deg,#2e9be2,#7dd7f5)}
+  .hptext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;text-shadow:0 1px 3px #000}
+  .stats{display:flex;gap:14px;font-size:13.5px;font-weight:700;white-space:nowrap}
+  .stats span b{font-size:16px}
+  .shield{color:#bfe6ff}.energy{color:#ffe08a}.deckn{color:#c4b5fd}
+  #mid{flex:1;display:flex;gap:16px;align-items:stretch;padding:12px 0;min-height:0}
+  #table{flex:1;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(600px 300px at 50% 45%,rgba(125,215,245,.10),transparent 65%),radial-gradient(500px 260px at 50% 60%,rgba(255,150,80,.08),transparent 65%),rgba(10,14,26,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden}
+  #vs{font-size:15px;letter-spacing:3px;color:#8fa5cc;font-weight:700}
+  #played{display:flex;gap:14px;min-height:150px;align-items:center}
+  #banner{font-size:21px;font-weight:800;min-height:30px;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  #log{width:250px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:12px 14px;font-size:12.5px;line-height:1.55;color:#b9c8e8;overflow-y:auto}
+  #log h3{font-size:12px;letter-spacing:2px;color:#8fa5cc;margin-bottom:8px}
+  #log div{margin-bottom:5px}
+  #log .good{color:#8df0c0}#log .bad{color:#ffab91}#log .sys{color:#ffe08a}
+  .hand{display:flex;gap:12px;justify-content:center;padding:8px 0 4px;min-height:196px;align-items:flex-end}
+  .card{width:128px;height:182px;border-radius:14px;padding:10px;position:relative;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;border:2px solid rgba(255,255,255,.22);display:flex;flex-direction:column;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+  .card:hover{transform:translateY(-14px) scale(1.04)}
+  .card.disabled{filter:grayscale(.75) brightness(.62);cursor:not-allowed}
+  .card.disabled:hover{transform:none}
+  .card.ember{background:linear-gradient(165deg,#5a2418,#8f3a1c 55%,#c85a24)}
+  .card.frost{background:linear-gradient(165deg,#14304d,#1d5a8a 55%,#2e8fc4)}
+  .card.storm{background:linear-gradient(165deg,#3a2a5e,#5b3a9e 55%,#7d54c9)}
+  .card.bloom{background:linear-gradient(165deg,#173d2a,#1f6b45 55%,#2f9e63)}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start}
+  .cost{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f5b93f);color:#5a3a00;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .suit{font-size:24px;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .cname{font-weight:800;font-size:15.5px;margin-top:4px;line-height:1.15}
+  .ctype{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.75)}
+  .cart{font-size:40px;text-align:center;margin:6px 0 2px;text-shadow:0 3px 10px rgba(0,0,0,.55)}
+  .ctext{font-size:12px;line-height:1.35;color:#f4f7ff;margin-top:auto;background:rgba(0,0,0,.28);border-radius:9px;padding:6px 7px;min-height:48px}
+  .ctext b{font-size:14px}
+  .key{position:absolute;bottom:-9px;right:-6px;background:#1c2742;border:1px solid rgba(255,255,255,.3);border-radius:6px;font-size:10.5px;padding:1px 6px;color:#cfe0ff}
+  .mini{width:86px;height:122px;border-radius:11px;padding:7px;cursor:default}
+  .mini:hover{transform:none}
+  .mini .cname{font-size:12px}.mini .cart{font-size:26px}.mini .ctext{font-size:10.5px;min-height:38px}.mini .cost{width:23px;height:23px;font-size:13px}.mini .suit{font-size:17px}
+  .back{width:74px;height:106px;border-radius:11px;background:repeating-linear-gradient(45deg,#2a1e3f 0 8px,#1d2a4a 8px 16px);border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:30px;color:#ffd9a8;box-shadow:0 8px 18px rgba(0,0,0,.5)}
+  #foehand{display:flex;gap:8px;justify-content:center;padding-top:8px}
+  #controls{display:flex;gap:12px;justify-content:center;align-items:center;padding:6px 0 2px}
+  button{background:linear-gradient(180deg,#ffb066,#f07f3c);border:none;color:#33190a;font-weight:900;font-size:16px;padding:12px 30px;border-radius:999px;cursor:pointer;box-shadow:0 6px 20px rgba(240,127,60,.4);transition:transform .15s}
+  button:hover{transform:translateY(-2px)}
+  button:disabled{filter:grayscale(.8) brightness(.7);cursor:not-allowed;transform:none}
+  button.ghost{background:rgba(255,255,255,.09);color:#e8efff;box-shadow:none;border:1px solid rgba(255,255,255,.25)}
+  #hint{font-size:12px;color:#8fa5cc}
+  .overlay{position:fixed;inset:0;background:rgba(6,9,18,.78);display:flex;align-items:center;justify-content:center;z-index:10;backdrop-filter:blur(4px)}
+  .panel{text-align:center;max-width:640px;padding:44px 52px;border-radius:24px;background:linear-gradient(165deg,rgba(38,28,58,.96),rgba(14,26,44,.96));border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 80px rgba(0,0,0,.65)}
+  .panel h1{font-size:52px;letter-spacing:3px;line-height:1.05}
+  .panel h1 .f{color:#7dd7f5}.panel h1 .e{color:#ffb066}
+  .panel p{color:#c2d2f2;line-height:1.65;margin:16px 0;font-size:15.5px}
+  .rules{text-align:left;font-size:14px;color:#c2d2f2;line-height:1.75;margin:0 auto 20px;max-width:480px}
+  .rules b{color:#ffe08a}
+  .hidden{display:none!important}
+  @keyframes pop{0%{transform:scale(.6) translateY(30px);opacity:0}60%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
+  .pop{animation:pop .38s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .shake{animation:shake .32s ease}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .floaty{animation:floaty 3.2s ease-in-out infinite}
+  .dmg{position:absolute;font-size:34px;font-weight:900;color:#ffcf87;text-shadow:0 2px 10px #000;animation:rise 1s ease forwards;pointer-events:none;z-index:5}
+  @keyframes rise{to{transform:translateY(-64px);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo"><span class="f">FROST</span><span class="e">EMBER</span> DUEL</div>
+    <div id="round">ROUND 1 · YOUR TURN</div>
+  </header>
+
+  <div id="foehand"></div>
+  <section class="fighter foe" id="foeBox">
+    <div class="avatar">🔥</div>
+    <div><div class="who">Kael, Ember Warden</div><div class="sub">AI opponent · burns first, asks later</div></div>
+    <div class="bars"><div class="hpbar"><div class="hpfill" id="foeHp" style="width:100%"></div><div class="hptext" id="foeHpText">30 / 30 HP</div></div></div>
+    <div class="stats"><span class="shield">🛡 <b id="foeShield">0</b></span><span class="energy">⚡ <b id="foeEnergy">3</b></span><span class="deckn">🂠 <b id="foeDeck">19</b></span></div>
+  </section>
+
+  <div id="mid">
+    <div id="table">
+      <div id="vs">— THE DUELING TABLE —</div>
+      <div id="played"><div style="color:#7186ad;font-size:14px" id="tableHint">Play a card from your hand, or press End Turn.</div></div>
+      <div id="banner"></div>
+    </div>
+    <aside id="log"><h3>BATTLE LOG</h3><div id="logBody"></div></aside>
+  </div>
+
+  <section class="fighter you" id="youBox">
+    <div class="avatar">❄️</div>
+    <div><div class="who">You, Frostcaller</div><div class="sub">Resonance: 2 cards of one suit in a turn = +2 bonus</div></div>
+    <div class="bars"><div class="hpbar"><div class="hpfill" id="youHp" style="width:100%"></div><div class="hptext" id="youHpText">30 / 30 HP</div></div></div>
+    <div class="stats"><span class="shield">🛡 <b id="youShield">0</b></span><span class="energy">⚡ <b id="youEnergy">3</b></span><span class="deckn">🂠 <b id="youDeck">19</b></span></div>
+  </section>
+
+  <div class="hand" id="hand"></div>
+  <div id="controls">
+    <button id="endBtn">End Turn ⏎</button>
+    <button id="restartBtn" class="ghost">Restart</button>
+    <span id="hint">Keys 1–7 play a card · Space ends turn</span>
+  </div>
+</div>
+
+<div class="overlay" id="titleScreen">
+  <div class="panel">
+    <div style="font-size:54px" class="floaty">❄️ ⚔️ 🔥</div>
+    <h1><span class="f">FROST</span><span class="e">EMBER</span><br>DUEL</h1>
+    <p>Kael the Ember Warden has challenged you to a duel of suits.<br>Out-play his fire with frost, storm and bloom — before he burns you down.</p>
+    <div class="rules">
+      🃏 Both duelists start at <b>30 HP</b> with a 24-card deck and 5 cards in hand.<br>
+      ⚡ Spend <b>energy</b> (3, growing to 5) to play strikes, guards, mends and surges.<br>
+      ✨ <b>Resonance:</b> your 2nd card of the same suit in one turn gains <b>+2</b>.<br>
+      🛡 Shield absorbs damage. Draw 1 card each turn. First to 0 HP loses.
+    </div>
+    <button id="playBtn" style="font-size:19px;padding:15px 46px">▶ &nbsp;Start the Duel</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endScreen">
+  <div class="panel">
+    <div id="endEmoji" style="font-size:64px">🏆</div>
+    <h1 id="endTitle">VICTORY</h1>
+    <p id="endText"></p>
+    <button id="againBtn" style="font-size:18px;padding:14px 42px">↻ &nbsp;Duel Again</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Frostember Duel — an original card game. No network, no assets, pure DOM. */
+const SUITS = {
+  ember:{icon:"🔥",label:"Ember"}, frost:{icon:"❄️",label:"Frost"},
+  storm:{icon:"⚡",label:"Storm"}, bloom:{icon:"🌿",label:"Bloom"}
+};
+/* [name, suit, cost, kind, value, art, text]  kind: dmg|shield|heal|surge|drain */
+const POOL = [
+  ["Cinder Jab","ember",1,"dmg",4,"👊","Deal <b>4</b> damage."],
+  ["Flame Lash","ember",2,"dmg",8,"🔥","Deal <b>9</b> damage."],
+  ["Pyre Nova","ember",4,"dmg",13,"💥","Deal <b>13</b> damage."],
+  ["Ember Veil","ember",1,"shield",5,"🌋","Gain <b>5</b> shield."],
+  ["Frost Shard","frost",1,"dmg",4,"🧊","Deal <b>4</b> damage."],
+  ["Glacier Slam","frost",3,"dmg",10,"🏔️","Deal <b>10</b> damage."],
+  ["Ice Aegis","frost",2,"shield",6,"🛡️","Gain <b>6</b> shield."],
+  ["Deep Freeze","frost",3,"drain",6,"🥶","Deal <b>6</b>, gain <b>4</b> shield."],
+  ["Spark Bolt","storm",1,"dmg",3,"⚡","Deal <b>3</b>. Draw a card."],
+  ["Chain Lightning","storm",3,"dmg",9,"🌩️","Deal <b>8</b> damage."],
+  ["Tailwind","storm",0,"surge",2,"🌪️","Gain <b>2</b> energy. Draw a card."],
+  ["Static Ward","storm",2,"shield",5,"🔮","Gain <b>5</b> shield."],
+  ["Thorn Strike","bloom",2,"dmg",7,"🌵","Deal <b>7</b> damage."],
+  ["Verdant Mend","bloom",2,"heal",5,"🍃","Heal <b>5</b> HP."],
+  ["Ancient Roots","bloom",3,"shield",7,"🌳","Gain <b>7</b> shield."],
+  ["Life Bloom","bloom",4,"heal",8,"🌸","Heal <b>8</b> HP."]
+];
+const $ = id => document.getElementById(id);
+let S = null;
+const rand = n => Math.floor(Math.random()*n);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeDeck(){
+  const d=[];
+  for(const p of POOL){ d.push(p); if(p[2]<=2) d.push(p); } /* cheap cards duplicated -> 24+ */
+  return shuffle(d).slice(0,24).map(p=>({name:p[0],suit:p[1],cost:p[2],kind:p[3],val:p[4],art:p[5],text:p[6]}));
+}
+function newFighter(){ return {hp:30,max:30,shield:0,energy:3,maxEnergy:3,deck:makeDeck(),hand:[],suitsThisTurn:{}} }
+function draw(f,n){ for(let i=0;i<n;i++){ if(!f.deck.length){ f.hp-=2; log("Fatigue! Empty deck, -2 HP.","sys"); } else if(f.hand.length<8) f.hand.push(f.deck.pop()); } }
+function log(msg,cls){ const d=document.createElement("div"); if(cls)d.className=cls; d.innerHTML=msg; $("logBody").prepend(d); }
+function banner(t){ $("banner").textContent=t; }
+
+function startGame(){
+  S={you:newFighter(),foe:newFighter(),round:1,turn:"you",over:false,busy:false,played:[]};
+  draw(S.you,5); draw(S.foe,5);
+  $("logBody").innerHTML=""; $("played").innerHTML='<div style="color:#7186ad;font-size:14px">Play a card from your hand, or press End Turn.</div>';
+  $("titleScreen").classList.add("hidden"); $("endScreen").classList.add("hidden");
+  log("The duel begins. Kael watches you over the table.","sys");
+  banner("Your move, Frostcaller ❄️");
+  render();
+}
+function cardHTML(c,mini,key){
+  return `<div class="card ${c.suit}${mini?" mini":""}" ${key!==undefined?`data-i="${key}"`:""}>
+    <div class="top"><div class="cost">${c.cost}</div><div class="suit">${SUITS[c.suit].icon}</div></div>
+    <div class="cname">${c.name}</div><div class="ctype">${SUITS[c.suit].label} · ${c.kind}</div>
+    <div class="cart">${c.art}</div><div class="ctext">${c.text}</div>
+    ${key!==undefined?`<div class="key">${key+1}</div>`:""}</div>`;
+}
+function render(){
+  const y=S.you,f=S.foe;
+  $("youHp").style.width=Math.max(0,y.hp/y.max*100)+"%";
+  $("foeHp").style.width=Math.max(0,f.hp/f.max*100)+"%";
+  $("youHpText").textContent=`${Math.max(0,y.hp)} / ${y.max} HP`;
+  $("foeHpText").textContent=`${Math.max(0,f.hp)} / ${f.max} HP`;
+  $("youShield").textContent=y.shield; $("foeShield").textContent=f.shield;
+  $("youEnergy").textContent=`${y.energy}/${y.maxEnergy}`; $("foeEnergy").textContent=`${f.energy}/${f.maxEnergy}`;
+  $("youDeck").textContent=y.deck.length; $("foeDeck").textContent=f.deck.length;
+  $("round").textContent=`ROUND ${S.round} · ${S.over?"DUEL OVER":S.turn==="you"?"YOUR TURN":"KAEL'S TURN"}`;
+  $("foehand").innerHTML=f.hand.map(()=>'<div class="back">✦</div>').join("");
+  $("hand").innerHTML=y.hand.map((c,i)=>cardHTML(c,false,i)).join("");
+  [...$("hand").children].forEach((el,i)=>{
+    const c=y.hand[i];
+    if(S.turn!=="you"||S.busy||S.over||c.cost>y.energy) el.classList.add("disabled");
+    el.onclick=()=>playCard("you",i);
+  });
+  $("endBtn").disabled = S.turn!=="you"||S.busy||S.over;
+}
+function floatText(boxId,text,color){
+  const box=$(boxId),d=document.createElement("div");
+  d.className="dmg"; d.textContent=text; if(color)d.style.color=color;
+  d.style.left=(45+rand(15))+"%"; d.style.top="0px";
+  box.style.position="relative"; box.appendChild(d);
+  setTimeout(()=>d.remove(),1000);
+}
+function dealDamage(target,amount,boxId){
+  const absorbed=Math.min(target.shield,amount);
+  target.shield-=absorbed; const through=amount-absorbed;
+  target.hp-=through;
+  floatText(boxId, through>0?`-${through}`:`🛡 blocked`, through>0?"#ffcf87":"#bfe6ff");
+  $(boxId).classList.remove("shake"); void $(boxId).offsetWidth; $(boxId).classList.add("shake");
+  return through;
+}
+function applyCard(who,c){
+  const me=S[who], foe=S[who==="you"?"foe":"you"];
+  const foeBox=who==="you"?"foeBox":"youBox", meBox=who==="you"?"youBox":"foeBox";
+  const seen=me.suitsThisTurn[c.suit]||0;
+  const resonance = seen===1;               /* 2nd card of same suit */
+  me.suitsThisTurn[c.suit]=seen+1;
+  const bonus=resonance?2:0;
+  const name=who==="you"?"You":"Kael";
+  let desc="";
+  if(c.kind==="dmg"){ const t=dealDamage(foe,c.val+bonus,foeBox); desc=`${name} played <b>${c.name}</b> for ${c.val+bonus}${bonus?" (resonance +2)":""} — ${t} through.`; if(c.name==="Spark Bolt") draw(me,1); }
+  else if(c.kind==="shield"){ me.shield+=c.val+bonus; floatText(meBox,`🛡 +${c.val+bonus}`,"#bfe6ff"); desc=`${name} played <b>${c.name}</b>, +${c.val+bonus} shield${bonus?" (resonance)":""}.`; }
+  else if(c.kind==="heal"){ const h=Math.min(me.max-me.hp,c.val+bonus); me.hp+=h; floatText(meBox,`+${h} HP`,"#8df0c0"); desc=`${name} played <b>${c.name}</b>, healed ${h}${bonus?" (resonance)":""}.`; }
+  else if(c.kind==="drain"){ const t=dealDamage(foe,c.val+bonus,foeBox); me.shield+=4; desc=`${name} played <b>${c.name}</b>: ${t} through, +4 shield.`; }
+  else if(c.kind==="surge"){ me.energy+=2; draw(me,1); floatText(meBox,"⚡ +2","#ffe08a"); desc=`${name} played <b>${c.name}</b>: +2 energy, drew a card.`; }
+  log(desc, who==="you"?"good":"bad");
+  banner(`${SUITS[c.suit].icon} ${c.name}${resonance?" — RESONANCE +2!":""}`);
+  /* show on table */
+  const played=$("played"); if(played.querySelector("div:not(.card)")) played.innerHTML="";
+  const el=document.createElement("div"); el.innerHTML=cardHTML(c,true);
+  el.firstChild.classList.add("pop"); played.appendChild(el.firstChild);
+  while(played.children.length>4) played.removeChild(played.firstChild);
+}
+function checkOver(){
+  if(S.foe.hp<=0||S.you.hp<=0){
+    S.over=true;
+    const win=S.foe.hp<=0;
+    $("endEmoji").textContent=win?"🏆":"💀";
+    $("endTitle").innerHTML=win?'<span class="f">VICTORY</span>':'<span class="e">DEFEAT</span>';
+    $("endText").textContent=win
+      ?`Kael's ember gutters out in round ${S.round}. You finish with ${Math.max(0,S.you.hp)} HP — frost wins the table.`
+      :`Your frost melts in round ${S.round}. Kael keeps ${Math.max(0,S.foe.hp)} HP and the table. Shuffle up and take revenge.`;
+    log(win?"🏆 You win the duel!":"💀 Kael wins the duel.","sys");
+    setTimeout(()=>$("endScreen").classList.remove("hidden"),650);
+    render(); return true;
+  }
+  return false;
+}
+function playCard(who,i){
+  if(S.over) return;
+  const me=S[who], c=me.hand[i];
+  if(!c||c.cost>me.energy) return;
+  if(who==="you"&&(S.turn!=="you"||S.busy)) return;
+  me.energy-=c.cost; me.hand.splice(i,1);
+  applyCard(who,c); render(); checkOver();
+}
+function beginTurn(who){
+  const me=S[who];
+  me.maxEnergy=Math.min(5,2+S.round); me.energy=me.maxEnergy;
+  me.suitsThisTurn={}; draw(me,1);
+}
+function endTurn(){
+  if(S.turn!=="you"||S.busy||S.over) return;
+  S.turn="foe"; S.busy=true; banner("Kael is thinking… 🔥"); render();
+  setTimeout(aiTurn,750);
+}
+/* ---- Kael's brain: lethal > heal when low > shield vs threat > best damage/energy, resonance-aware ---- */
+function aiScore(c){
+  const me=S.foe, foe=S.you;
+  const bonus=(me.suitsThisTurn[c.suit]===1)?2:0;
+  if(c.kind==="dmg"||c.kind==="drain"){
+    const through=Math.max(0,c.val+bonus-foe.shield);
+    if(through>=foe.hp) return 1000;                       /* lethal */
+    return through*4 - c.cost*2 + (c.kind==="drain"?4:0) + (c.name==="Spark Bolt"?3:0);
+  }
+  if(c.kind==="heal") return me.hp<=11 ? 60+(c.val+bonus) : (me.hp<=16?16:-20);
+  if(c.kind==="shield") return me.hp<=10 ? 34+c.val : (me.shield===0?7+c.val*0.4:2);
+  if(c.kind==="surge") return me.hand.length<=3?30:18;
+  return 0;
+}
+function aiTurn(){
+  if(S.over) return;
+  beginTurn("foe"); render();
+  const step=()=>{
+    if(S.over) return;
+    const playable=S.foe.hand.map((c,i)=>[aiScore(c),i]).filter(([s,i])=>S.foe.hand[i].cost<=S.foe.energy&&s>0)
+      .sort((a,b)=>b[0]-a[0]);
+    if(!playable.length){
+      S.round++; S.turn="you"; S.busy=false; beginTurn("you");
+      banner(`Round ${S.round} — your move ❄️`); log(`— Round ${S.round} —`,"sys");
+      render(); return;
+    }
+    playCard("foe",playable[0][1]);
+    if(!S.over) setTimeout(step,820);
+  };
+  setTimeout(step,450);
+}
+$("playBtn").onclick=startGame;
+$("againBtn").onclick=startGame;
+$("restartBtn").onclick=startGame;
+$("endBtn").onclick=endTurn;
+document.addEventListener("keydown",e=>{
+  if(!$("titleScreen").classList.contains("hidden")||!$("endScreen").classList.contains("hidden")){
+    if(e.key==="Enter"||e.key===" ") startGame(); return;
+  }
+  if(e.key>="1"&&e.key<="7") playCard("you",+e.key-1);
+  if(e.key===" "){ e.preventDefault(); endTurn(); }
+});
+/* Demo state for screenshots: ?demo=title|table|win|loss ; ?autotest plays a full match headlessly */
+const q=new URLSearchParams(location.search);
+if(q.get("demo")==="table"||q.get("autotest")){
+  startGame();
+  /* scripted opening so the table shows real play */
+  const grab=(f,name)=>{const i=f.hand.findIndex(c=>c.name===name); if(i<0){f.hand[0]=makeDeck().find(c=>c.name===name)||f.hand[0]; return 0} return i};
+  playCard("you",grab(S.you,"Frost Shard"));
+  playCard("you",grab(S.you,"Ice Aegis"));
+  banner("❄️ Ice Aegis — your shield holds");
+  render();
+}
+if(q.get("demo")==="win"){ startGame(); S.foe.hp=0; S.you.hp=17; S.round=6; checkOver(); $("endScreen").classList.remove("hidden"); }
+if(q.get("demo")==="loss"){ startGame(); S.you.hp=0; S.foe.hp=9; S.round=7; checkOver(); $("endScreen").classList.remove("hidden"); }
+if(q.get("autotest")){
+  /* simulate: player plays greedily, AI replies instantly, until someone falls */
+  let guard=0;
+  const origSetTimeout=window.setTimeout;
+  while(!S.over&&guard++<300){
+    let acted=true;
+    while(acted&&!S.over){ acted=false;
+      const i=S.you.hand.findIndex(c=>c.cost<=S.you.energy&&(c.kind!=="heal"||S.you.hp<18)&&(c.kind!=="shield"||S.you.shield<6));
+      if(i>=0){ playCard("you",i); acted=true; }
+    }
+    if(S.over) break;
+    S.turn="foe"; beginTurn("foe");
+    let guard2=0;
+    while(guard2++<20&&!S.over){
+      const p=S.foe.hand.map((c,i)=>[aiScore(c),i]).filter(([s,i])=>S.foe.hand[i].cost<=S.foe.energy&&s>0).sort((a,b)=>b[0]-a[0]);
+      if(!p.length) break;
+      playCard("foe",p[0][1]);
+    }
+    if(S.over) break;
+    S.round++; S.turn="you"; beginTurn("you");
+  }
+  document.title=`AUTOTEST over=${S.over} winner=${S.foe.hp<=0?"you":"kael"} rounds=${S.round} youHp=${S.you.hp} foeHp=${S.foe.hp}`;
+  const d=document.createElement("div"); d.id="autotest-result"; d.textContent=document.title; document.body.appendChild(d);
+}
+render && S && render();
+</script>
+</body>
+</html>
